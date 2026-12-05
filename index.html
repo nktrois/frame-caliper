@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame Caliper</title>
+<meta name="description" content="Measure distances between edges or objects on video frames and photos, with sub-pixel edge refinement. Runs in the browser, nothing is uploaded.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <header>
+      <h1>Frame Caliper</h1>
+      <p class="sub">Distances on video frames and photos. Files stay on your computer.</p>
+    </header>
+
+    <section>
+      <h2>Source</h2>
+      <div class="row">
+        <label class="btn primary" for="file-input">Open video or images…</label>
+        <input id="file-input" type="file" accept="video/*,image/*,.mov,.mkv" multiple hidden>
+      </div>
+      <div class="row">
+        <button id="btn-example" type="button">Example video</button>
+        <button id="btn-example-img" type="button">Example photo</button>
+      </div>
+      <p id="source-info" class="muted">No file open. You can also drop files on the image area.</p>
+      <div id="restore" class="notice" hidden>
+        <span>A previous session for this file was found.</span>
+        <button id="btn-restore" type="button">Restore</button>
+        <button id="btn-restore-no" type="button">Ignore</button>
+      </div>
+    </section>
+
+    <section id="video-range" hidden>
+      <h2>Frames to measure</h2>
+      <div class="grid4">
+        <label>Start (s)<input id="t-start" type="number" min="0" step="0.1" value="0"></label>
+        <label>End (s)<input id="t-end" type="number" min="0" step="0.1"></label>
+        <label>Step (s)<input id="t-step" type="number" min="0" step="0.01" value="1"></label>
+        <label>Frame rate<input id="fps" type="number" min="1" step="0.001" value="30"></label>
+      </div>
+      <div class="row">
+        <button id="btn-range" type="button">Apply</button>
+        <button id="btn-step-frame" type="button" title="Set the step to a single frame">Step = 1 frame</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Measurement</h2>
+      <div class="seg" id="mode">
+        <label><input type="radio" name="mode" value="edges" checked><span>Thickness (left / right edges)</span></label>
+        <label><input type="radio" name="mode" value="points"><span>Distance between two points</span></label>
+      </div>
+      <div class="row">
+        <label class="check"><input id="refine" type="checkbox" checked> Sub-pixel refinement <kbd>A</kbd></label>
+      </div>
+      <div class="grid2">
+        <label title="The edge is searched this far on each side of the click">Search ± (px)<input id="half" type="number" min="1" max="50" step="1" value="6"></label>
+        <label title="The profile is averaged over 2n+1 lines">Averaging ± (lines)<input id="rows" type="number" min="0" max="50" step="1" value="5"></label>
+      </div>
+      <div class="row">
+        <span class="lbl">Rotation</span>
+        <div class="seg small" id="rotation">
+          <label><input type="radio" name="rot" value="0" checked><span>0°</span></label>
+          <label><input type="radio" name="rot" value="90"><span>90°</span></label>
+          <label><input type="radio" name="rot" value="180"><span>180°</span></label>
+          <label><input type="radio" name="rot" value="270"><span>270°</span></label>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Scale</h2>
+      <p class="muted">Shift + click two reference points of known distance. Frames without references use the last calibrated frame before them.</p>
+      <div class="grid2">
+        <label>Reference length (mm)<input id="ref-mm" type="number" min="0" step="any" value="10"></label>
+        <label title="Used only when no frame has reference points">Or fixed mm/px<input id="mm-px" type="number" min="0" step="any" placeholder="none"></label>
+      </div>
+      <p id="scale-info" class="muted">No scale yet: distances in pixels only.</p>
+    </section>
+
+    <section>
+      <h2>This frame</h2>
+      <table id="table"><thead><tr><th>#</th><th>px</th><th>mm</th><th>shift A / B</th></tr></thead><tbody></tbody></table>
+      <p id="summary" class="muted"></p>
+    </section>
+
+    <section>
+      <h2>Data</h2>
+      <div class="row">
+        <button id="btn-export" type="button" class="primary">Export CSV <kbd>S</kbd></button>
+        <label class="btn" for="csv-input">Import CSV…</label>
+        <input id="csv-input" type="file" accept=".csv,text/csv" hidden>
+      </div>
+      <div class="row">
+        <button id="btn-png" type="button">Save annotated frame (PNG)</button>
+      </div>
+      <label>Session name<input id="session-name" type="text" placeholder="measurements"></label>
+    </section>
+
+    <section>
+      <h2>Keys</h2>
+      <dl class="keys">
+        <dt>Left click</dt><dd>left edge / next point</dd>
+        <dt>Right click</dt><dd>right edge (or Ctrl + click)</dd>
+        <dt>Shift + click</dt><dd>reference point for the scale</dd>
+        <dt>Drag · wheel</dt><dd>pan · zoom</dd>
+        <dt><kbd>F</kbd> <kbd>1</kbd></dt><dd>fit to window · 100 %</dd>
+        <dt><kbd>Space</kbd> <kbd>N</kbd> <kbd>→</kbd></dt><dd>next frame</dd>
+        <dt><kbd>B</kbd> <kbd>←</kbd></dt><dd>previous frame</dd>
+        <dt><kbd>P</kbd></dt><dd>copy points from the previous frame</dd>
+        <dt><kbd>U</kbd> <kbd>Ctrl Z</kbd></dt><dd>undo</dd>
+        <dt><kbd>C</kbd></dt><dd>clear this frame</dd>
+        <dt><kbd>X</kbd> <kbd>Del</kbd></dt><dd>trash this frame (again to restore)</dd>
+        <dt><kbd>A</kbd></dt><dd>refinement on / off</dd>
+        <dt><kbd>M</kbd> <kbd>R</kbd></dt><dd>switch mode · rotate 90°</dd>
+        <dt><kbd>S</kbd></dt><dd>export CSV</dd>
+      </dl>
+      <p class="muted">Cyan and magenta marks show the edges after refinement. If one is not on the real edge, undo and click closer, or turn refinement off.</p>
+    </section>
+
+    <footer class="muted">
+      <a href="https://github.com/nktrois/frame-caliper">Source on GitHub</a> · MIT
+    </footer>
+  </aside>
+
+  <main id="main">
+    <div id="stage">
+      <canvas id="view"></canvas>
+      <div id="empty">
+        <p>Open a video or some photos to start.</p>
+        <p class="muted">Nothing leaves your computer: files are read by the browser only.</p>
+      </div>
+      <div id="busy" hidden>Loading…</div>
+    </div>
+    <div id="bar">
+      <button id="btn-prev" type="button" title="Previous frame (B)">◀</button>
+      <input id="slider" type="range" min="0" max="0" value="0">
+      <button id="btn-next" type="button" title="Next frame (Space)">▶</button>
+      <span id="status"></span>
+      <span id="cursor" class="muted"></span>
+    </div>
+  </main>
+</div>
+<video id="video" class="offscreen" muted playsinline preload="auto"></video>
+<script src="refine.js"></script>
+<script src="csv.js"></script>
+<script src="container.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
