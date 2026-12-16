@@ -3,6 +3,7 @@
 *English · [Français](README.fr.md)*
 
 [![tests](https://github.com/nktrois/frame-caliper/actions/workflows/tests.yml/badge.svg)](https://github.com/nktrois/frame-caliper/actions/workflows/tests.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25197547.svg)](https://doi.org/10.5281/zenodo.25197547)
 ![license: MIT](https://img.shields.io/badge/license-MIT-blue)
 ![runs in the browser](https://img.shields.io/badge/runs%20in-the%20browser-0e7490)
 ![no install](https://img.shields.io/badge/install-none-2ea44f)
